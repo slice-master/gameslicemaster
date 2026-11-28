@@ -1,3 +1,4 @@
+import {submitScore} from './score-policy.mjs';
 let connection;
 async function connect() {
   const response = await fetch(new URL('./firebase-config.json', import.meta.url), {cache:'no-store'});
@@ -5,25 +6,24 @@ async function connect() {
   const config = await response.json();
   if (!config.apiKey || !config.projectId || !config.appId) throw Object.assign(new Error('Firebase is not configured'), {code:'not-configured'});
   const version = '13.4.0';
-  const [apps, authSdk, firestore, functionsSdk] = await Promise.all([
+  const [apps, authSdk, firestore] = await Promise.all([
     import(`https://www.gstatic.com/firebasejs/${version}/firebase-app.js`),
     import(`https://www.gstatic.com/firebasejs/${version}/firebase-auth.js`),
-    import(`https://www.gstatic.com/firebasejs/${version}/firebase-firestore.js`),
-    import(`https://www.gstatic.com/firebasejs/${version}/firebase-functions.js`)
+    import(`https://www.gstatic.com/firebasejs/${version}/firebase-firestore.js`)
   ]);
   const app = apps.getApps().find(item => item.name === 'harbor-hook') || apps.initializeApp(config, 'harbor-hook');
   const auth = authSdk.getAuth(app);
   await auth.authStateReady();
   if (!auth.currentUser) await authSdk.signInAnonymously(auth);
-  return {auth, firestore, db:firestore.getFirestore(app), submit:functionsSdk.httpsCallable(functionsSdk.getFunctions(app, config.functionsRegion || 'asia-southeast1'), 'submitHarborScore')};
+  return {auth, firestore, db:firestore.getFirestore(app)};
 }
 export async function request(input) {
   if (!connection) connection = connect().catch(error => {connection = undefined; throw error;});
   const client = await connection;
   let savedName;
   if (input.action === 'submit') {
-    const result = await client.submit({displayName:input.displayName, score:input.score});
-    savedName = result.data.displayName;
+    const result = await submitScore(client,input);
+    savedName = result.displayName;
   } else if (input.action !== 'list') throw Object.assign(new Error('Invalid action'), {code:'invalid-action'});
   const f = client.firestore;
   const [top, own] = await Promise.all([

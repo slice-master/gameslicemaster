@@ -1,7 +1,9 @@
 {
-  "apiKey": "",
-  "authDomain": "",
-  "projectId": "",
-  "appId": "",
-  "functionsRegion": "asia-southeast1"
+  "apiKey": "AIzaSyAE8fD8Cz1lwqcGNxmaQqNnQlGEvb_57F4",
+  "authDomain": "tinyfishing2027.firebaseapp.com",
+  "projectId": "tinyfishing2027",
+  "storageBucket": "tinyfishing2027.firebasestorage.app",
+  "messagingSenderId": "954527253941",
+  "appId": "1:954527253941:web:3a4e639fc93dc02c5f05fc",
+  "measurementId": "G-MXTSEWXCZK"
 }
