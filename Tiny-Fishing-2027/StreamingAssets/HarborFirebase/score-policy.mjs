@@ -13,6 +13,8 @@ export async function submitScore(client,input) {
   return f.runTransaction(client.db,async transaction => {
     const snapshot=await transaction.get(ref);
     const previous=snapshot.exists()?snapshot.data():undefined;
+    if(previous && previous.displayName===data.displayName && previous.score>=data.score)
+      return {displayName:previous.displayName,score:previous.score};
     const score=Math.max(previous?.score ?? 0,data.score);
     const next={displayName:data.displayName,score};
     transaction.set(ref,{...next,updatedAt:f.serverTimestamp()});
