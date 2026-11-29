@@ -24,4 +24,4 @@ Select Web in File > Build Profiles.
 Choose Harbor Hook > Build WebGL. The output is saved to Builds/WebGL.
 
 ACCOUNTS AND CLOUD SAVES
-Open RANKINGS > ACCOUNT / CLOUD SAVE to create a username/password account or sign in. Registered players auto-save after completed casts. Use SAVE NOW before closing or switching devices. Enable Firebase Email/Password and publish the updated firestore.rules before use. No email password recovery is available for username accounts.
+Open RANKINGS > ACCOUNT / CLOUD SAVE. Register or sign in with your real email and password. Registration preserves guest progress; sign-in restores the complete account save from Firestore. Use SAVE NOW before shutting down. FORGOT PASSWORD sends the standard Firebase reset email. Publish the new email-based firestore.rules before using cloud saves.

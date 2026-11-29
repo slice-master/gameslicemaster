@@ -1,11 +1,10 @@
-export function normalizeUsername(value) {
-  const name=String(value??'').trim().toLowerCase();
-  if(!/^[a-z0-9_]{3,20}$/.test(name))throw Object.assign(new Error('Use 3-20 letters, numbers or underscores'),{code:'account/invalid-username'});
-  return name;
+export function normalizeEmail(value) {
+  const email=String(value??'').trim().toLowerCase();
+  if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Object.assign(new Error('Enter a valid email address'),{code:'account/invalid-email'});
+  return email;
 }
-export function accountEmail(username) {return `${normalizeUsername(username)}@players.tinyfishing2027.invalid`;}
-export function validatePassword(value) {
-  if(typeof value!=='string'||value.length<8||value.length>128)throw Object.assign(new Error('Use 8-128 password characters'),{code:'account/invalid-password'});
+export function validatePassword(value,min=8) {
+  if(typeof value!=='string'||value.length<min||value.length>128)throw Object.assign(new Error('Invalid password length'),{code:'account/invalid-password'});
   return value;
 }
 export function validateSave(json) {
@@ -17,7 +16,7 @@ export function validateSave(json) {
 }
 function state(client) {
   const user=client.auth.currentUser;
-  return {ok:true,uid:user?.uid??'',registered:!!user&&!user.isAnonymous,username:user?.isAnonymous?'':(user?.email??'').split('@')[0]};
+  return {ok:true,uid:user?.uid??'',registered:!!user&&!user.isAnonymous,email:user?.isAnonymous?'':user?.email??''};
 }
 async function profile(client) {
   const f=client.firestore;
@@ -33,7 +32,7 @@ export async function saveProfile(client,input) {
     const snapshot=await transaction.get(ref),old=snapshot.exists()?snapshot.data():null;
     const revision=old?.revision??0;
     if(revision!==(input.revision??0))throw Object.assign(new Error('Another session updated this save'),{code:'cloud/conflict'});
-    const next={username:current.username,displayName:input.displayName,saveJson,revision:revision+1};
+    const next={email:current.email,displayName:input.displayName,saveJson,revision:revision+1};
     transaction.set(ref,{...next,updatedAt:f.serverTimestamp()});
     return {...current,...next};
   });
@@ -41,17 +40,21 @@ export async function saveProfile(client,input) {
 export async function accountRequest(client,input) {
   const a=client.authSdk;
   try {
+    if(input.action==='account-reset-password') {
+      await a.sendPasswordResetEmail(client.auth,normalizeEmail(input.email));
+      return {...state(client),resetSent:true};
+    }
     if(input.action==='account-register') {
-      const username=normalizeUsername(input.username),password=validatePassword(input.password);
+      const email=normalizeEmail(input.email),password=validatePassword(input.password);
       if(!client.auth.currentUser?.isAnonymous)throw Object.assign(new Error('Already signed in'),{code:'account/already-signed-in'});
-      await a.linkWithCredential(client.auth.currentUser,a.EmailAuthProvider.credential(accountEmail(username),password));
+      await a.linkWithCredential(client.auth.currentUser,a.EmailAuthProvider.credential(email,password));
       await client.auth.currentUser.getIdToken(true);
       return await saveProfile(client,{...input,revision:0});
     }
     if(input.action==='account-login') {
-      await a.signInWithEmailAndPassword(client.auth,accountEmail(input.username),validatePassword(input.password));
+      await a.signInWithEmailAndPassword(client.auth,normalizeEmail(input.email),validatePassword(input.password,6));
       const saved=await profile(client);
-      return {...state(client),...saved,revision:saved?.revision??0,resetLocal:!saved};
+      return {...saved,...state(client),revision:saved?.revision??0,resetLocal:!saved};
     }
     if(input.action==='account-logout') {
       if(state(client).registered)await saveProfile(client,input);
@@ -63,6 +66,9 @@ export async function accountRequest(client,input) {
     const current=state(client);
     if(!current.registered)return {...current,revision:0};
     const saved=await profile(client);
-    return {...current,...saved,revision:saved?.revision??0};
-  } catch(error) {return {...state(client),ok:false,errorCode:error.code??'network-error'};}
+    return {...saved,...current,revision:saved?.revision??0};
+  } catch(error) {
+    if(input.action==='account-reset-password'&&error.code==='auth/user-not-found')return {...state(client),resetSent:true};
+    return {...state(client),ok:false,errorCode:error.code??'network-error'};
+  }
 }
