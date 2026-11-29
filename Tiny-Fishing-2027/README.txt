@@ -22,3 +22,6 @@ Then visit http://127.0.0.1:8000
 REBUILDING IN UNITY
 Select Web in File > Build Profiles.
 Choose Harbor Hook > Build WebGL. The output is saved to Builds/WebGL.
+
+ACCOUNTS AND CLOUD SAVES
+Open RANKINGS > ACCOUNT / CLOUD SAVE to create a username/password account or sign in. Registered players auto-save after completed casts. Use SAVE NOW before closing or switching devices. Enable Firebase Email/Password and publish the updated firestore.rules before use. No email password recovery is available for username accounts.
